@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
   IonApp,
   IonRouterOutlet,
@@ -10,23 +10,27 @@ import {
 } from "@ionic/react";
 import { IonReactRouter } from "@ionic/react-router";
 import { Redirect, Route } from "react-router-dom";
-import { home, addCircle, person } from "ionicons/icons";
+import {
+  homeOutline,
+  listOutline,
+  personCircleOutline,
+} from "ionicons/icons";
+import { setupIonicReact } from "@ionic/react";
 
+import Home from "./pages/Home";
+import Tab2 from "./pages/Tab2";
+import Tab3 from "./pages/Tab3";
 import Welcome from "./pages/Welcome";
 import Login from "./pages/Login";
-import Home from "./pages/Home";
-import Runs from "./pages/Tab2";
-import Profile from "./pages/Tab3";
+import Signup from "./pages/Signup";
 
-/* Core CSS required for Ionic components to work properly */
+import { auth } from "./firebase";
+import { onAuthStateChanged, User } from "firebase/auth";
+
 import "@ionic/react/css/core.css";
-
-/* Basic CSS for apps built with Ionic */
 import "@ionic/react/css/normalize.css";
 import "@ionic/react/css/structure.css";
 import "@ionic/react/css/typography.css";
-
-/* Optional CSS utils that can be commented out */
 import "@ionic/react/css/padding.css";
 import "@ionic/react/css/float-elements.css";
 import "@ionic/react/css/text-alignment.css";
@@ -34,54 +38,79 @@ import "@ionic/react/css/text-transformation.css";
 import "@ionic/react/css/flex-utils.css";
 import "@ionic/react/css/display.css";
 
-/* Theme variables */
 import "./theme/variables.css";
 
-const App: React.FC = () => (
-  <IonApp>
-    <IonReactRouter>
-      <IonRouterOutlet>
-        {/* Public routes */}
-        <Route path="/welcome" component={Welcome} exact />
-        <Route path="/login" component={Login} exact />
+setupIonicReact();
 
-        {/* Tabs area */}
-        <Route
-          path="/tabs"
-          render={() => (
-            <IonTabs>
-              <IonRouterOutlet>
-                <Route path="/tabs/home" component={Home} exact />
-                <Route path="/tabs/runs" component={Runs} exact />
-                <Route path="/tabs/profile" component={Profile} exact />
-                <Redirect exact from="/tabs" to="/tabs/home" />
-              </IonRouterOutlet>
+const Tabs: React.FC = () => (
+  <IonTabs>
+    <IonRouterOutlet>
+      <Route path="/tabs/home" component={Home} exact />
+      <Route path="/tabs/runs" component={Tab2} exact />
+      <Route path="/tabs/profile" component={Tab3} exact />
+      <Route exact path="/tabs">
+        <Redirect to="/tabs/home" />
+      </Route>
+    </IonRouterOutlet>
 
-              <IonTabBar slot="bottom">
-                <IonTabButton tab="home" href="/tabs/home">
-                  <IonIcon icon={home} />
-                  <IonLabel>Home</IonLabel>
-                </IonTabButton>
-
-                <IonTabButton tab="runs" href="/tabs/runs">
-                  <IonIcon icon={addCircle} />
-                  <IonLabel>Runs</IonLabel>
-                </IonTabButton>
-
-                <IonTabButton tab="profile" href="/tabs/profile">
-                  <IonIcon icon={person} />
-                  <IonLabel>Profile</IonLabel>
-                </IonTabButton>
-              </IonTabBar>
-            </IonTabs>
-          )}
-        />
-
-        {/* Default redirect to welcome */}
-        <Redirect exact from="/" to="/welcome" />
-      </IonRouterOutlet>
-    </IonReactRouter>
-  </IonApp>
+    <IonTabBar slot="bottom">
+      <IonTabButton tab="home" href="/tabs/home">
+        <IonIcon icon={homeOutline} />
+        <IonLabel>Home</IonLabel>
+      </IonTabButton>
+      <IonTabButton tab="runs" href="/tabs/runs">
+        <IonIcon icon={listOutline} />
+        <IonLabel>Runs</IonLabel>
+      </IonTabButton>
+      <IonTabButton tab="profile" href="/tabs/profile">
+        <IonIcon icon={personCircleOutline} />
+        <IonLabel>Profile</IonLabel>
+      </IonTabButton>
+    </IonTabBar>
+  </IonTabs>
 );
+
+const App: React.FC = () => {
+  const [user, setUser] = useState<User | null>(null);
+
+  // Just keep auth state in sync, no loading gate
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, (firebaseUser) => {
+      setUser(firebaseUser);
+    });
+    return () => unsub();
+  }, []);
+
+  return (
+    <IonApp>
+      <IonReactRouter>
+        <IonRouterOutlet>
+          {/* Public when not logged in */}
+          <Route exact path="/welcome">
+            {user ? <Redirect to="/tabs/home" /> : <Welcome />}
+          </Route>
+
+          <Route exact path="/login">
+            {user ? <Redirect to="/tabs/home" /> : <Login />}
+          </Route>
+
+          <Route exact path="/signup">
+            {user ? <Redirect to="/tabs/home" /> : <Signup />}
+          </Route>
+
+          {/* Protected tabs */}
+          <Route path="/tabs">
+            {user ? <Tabs /> : <Redirect to="/welcome" />}
+          </Route>
+
+          {/* Default route */}
+          <Route exact path="/">
+            <Redirect to="/welcome" />
+          </Route>
+        </IonRouterOutlet>
+      </IonReactRouter>
+    </IonApp>
+  );
+};
 
 export default App;

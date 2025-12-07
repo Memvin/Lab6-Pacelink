@@ -1,93 +1,98 @@
 import React, { useState } from "react";
 import {
   IonPage,
-  IonHeader,
-  IonToolbar,
-  IonTitle,
   IonContent,
+  IonCard,
+  IonCardContent,
   IonInput,
   IonItem,
   IonLabel,
   IonButton,
   IonText,
-  IonList,
-  IonCard,
-  IonCardContent,
   IonIcon,
 } from "@ionic/react";
 import { useHistory } from "react-router-dom";
 import { pulseOutline } from "ionicons/icons";
 
+import { signInWithEmailAndPassword } from "firebase/auth";
+import { auth } from "../firebase";
+
 const Login: React.FC = () => {
   const history = useHistory();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
 
-  const handleLogin = () => {
-    if (email.trim() && password.trim()) {
-      history.push("/tabs/home");
-    } else {
-      alert("Please enter both email and password.");
+  const [email, setEmail] = useState("you@example.com");
+  const [password, setPassword] = useState("password123");
+  const [loading, setLoading] = useState(false);
+
+  const handleLogin = async () => {
+    if (!email || !password) {
+      alert("Please enter email and password.");
+      return;
     }
+
+    try {
+      setLoading(true);
+      await signInWithEmailAndPassword(auth, email, password);
+      history.push("/tabs/home");
+    } catch (err: any) {
+      console.error(err);
+      alert(err.message || "Login failed.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const goToSignup = () => {
+    history.push("/signup");
   };
 
   return (
     <IonPage>
-      <IonHeader translucent>
-        <IonToolbar color="primary">
-          <IonTitle>Pacelink</IonTitle>
-        </IonToolbar>
-      </IonHeader>
-
-      <IonContent
-        fullscreen
-        className="ion-padding app-centered"
-        style={{ background: "var(--ion-color-light)" }}
-      >
-        <IonCard
-          className="app-card"
+      <IonContent className="ion-padding" fullscreen>
+        <div
           style={{
-            borderRadius: 24,
-            boxShadow: "0 12px 30px rgba(15,23,42,0.15)",
+            maxWidth: 420,
+            margin: "0 auto",
+            minHeight: "100%",
+            display: "flex",
+            alignItems: "center",
           }}
         >
-          <IonCardContent>
-            <div className="ion-text-center">
-              <div
-                style={{
-                  width: 72,
-                  height: 72,
-                  borderRadius: "999px",
-                  background: "#157a99",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  margin: "0 auto 16px",
-                }}
-              >
-                <IonIcon
-                  icon={pulseOutline}
-                  style={{ fontSize: 36, color: "#ffffff" }}
-                />
+          <IonCard
+            style={{
+              width: "100%",
+              borderRadius: 24,
+              boxShadow: "0 14px 30px rgba(15,23,42,0.18)",
+            }}
+          >
+            <IonCardContent>
+              <div style={{ textAlign: "center", marginBottom: 20 }}>
+                <div
+                  style={{
+                    width: 70,
+                    height: 70,
+                    borderRadius: "50%",
+                    background: "#157a99",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    margin: "0 auto 16px",
+                  }}
+                >
+                  <IonIcon
+                    icon={pulseOutline}
+                    style={{ fontSize: 32, color: "white" }}
+                  />
+                </div>
+                <IonText>
+                  <h2 style={{ margin: 0 }}>Welcome Back</h2>
+                  <p style={{ margin: "4px 0 0", color: "#6b7280" }}>
+                    Log in to continue tracking your runs.
+                  </p>
+                </IonText>
               </div>
 
-              <IonText>
-                <h2 style={{ margin: 0 }}>Welcome Back</h2>
-                <p style={{ marginTop: 4, color: "var(--app-subtle-text)" }}>
-                  Log in to continue tracking your runs.
-                </p>
-              </IonText>
-            </div>
-
-            <IonList className="ion-margin-top">
-              <IonItem
-                lines="none"
-                style={{
-                  borderRadius: 12,
-                  background: "#f3f4f6",
-                  marginBottom: 12,
-                }}
-              >
+              <IonItem lines="full">
                 <IonLabel position="stacked">Email</IonLabel>
                 <IonInput
                   type="email"
@@ -97,13 +102,7 @@ const Login: React.FC = () => {
                 />
               </IonItem>
 
-              <IonItem
-                lines="none"
-                style={{
-                  borderRadius: 12,
-                  background: "#f3f4f6",
-                }}
-              >
+              <IonItem lines="full">
                 <IonLabel position="stacked">Password</IonLabel>
                 <IonInput
                   type="password"
@@ -112,36 +111,54 @@ const Login: React.FC = () => {
                   placeholder="••••••••"
                 />
               </IonItem>
-            </IonList>
 
-            <IonButton
-              fill="clear"
-              size="small"
-              className="ion-margin-top"
-              style={{ paddingInline: 0 }}
-            >
-              Forgot Password?
-            </IonButton>
+              <div
+                style={{
+                  marginTop: 8,
+                  textAlign: "right",
+                  fontSize: 13,
+                  color: "#157a99",
+                }}
+              >
+                Forgot password?
+              </div>
 
-            <IonButton
-              expand="block"
-              className="ion-margin-top"
-              color="primary"
-              style={{ borderRadius: 999 }}
-              onClick={handleLogin}
-            >
-              Login
-            </IonButton>
+              <IonButton
+                expand="block"
+                className="ion-margin-top"
+                onClick={handleLogin}
+                disabled={loading}
+              >
+                {loading ? "Logging in…" : "Login"}
+              </IonButton>
 
-            <IonText
-              className="ion-text-center ion-margin-top"
-              style={{ display: "block", color: "var(--app-subtle-text)" }}
-            >
-              Don&apos;t have an account?{" "}
-              <span style={{ color: "#157a99", fontWeight: 600 }}>Sign Up</span>
-            </IonText>
-          </IonCardContent>
-        </IonCard>
+              <div
+                style={{
+                  textAlign: "center",
+                  marginTop: 12,
+                  fontSize: 14,
+                  color: "#6b7280",
+                }}
+              >
+                Don&apos;t have an account?{" "}
+                <button
+                  type="button"
+                  onClick={goToSignup}
+                  style={{
+                    color: "#157a99",
+                    fontWeight: 600,
+                    border: "none",
+                    background: "none",
+                    padding: 0,
+                    cursor: "pointer",
+                  }}
+                >
+                  Sign Up
+                </button>
+              </div>
+            </IonCardContent>
+          </IonCard>
+        </div>
       </IonContent>
     </IonPage>
   );
